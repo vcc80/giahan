@@ -29,16 +29,17 @@ function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'
 function t(n){return (+n||0).toLocaleString('vi-VN')}
 try{ if(!MA && localStorage.getItem('donBHYT')) MA = localStorage.getItem('donBHYT'); }catch(x){}
 var QR='', KQ=null, SUA={}, LUONG=null, DANG_QUET=false;
-function form(){ QR=''; ANH={}; TAI={}; KQ=null; SUA={};
-  $('nd').innerHTML='<h2>Gia hạn thẻ BHYT</h2><div class="ghi">Chỉ cần <b>số điện thoại</b>, <b>quét mã QR</b> và <b>chụp 2 mặt căn cước</b>. Không phải gõ thông tin.</div>'+
-  '<label>1. Số điện thoại Zalo</label><input type="tel" id="sdt" inputmode="numeric" maxlength="10" placeholder="09xx xxx xxx" oninput="ktSdt()"><div class="tt" id="ttSdt"></div>'+
-  (CAMERA_TRUC_TIEP?'<label>2. Quét mã QR trên căn cước</label><button class="nut x" style="margin-top:4px" onclick="moQuet()">📷 Quét mã QR căn cước</button><div class="ghi">Không mở được camera? Dùng nút chụp ảnh bên dưới.</div>':'')+'<label>'+(CAMERA_TRUC_TIEP?'Hoặc chụp':'2. Chụp')+' cận mã QR trên căn cước</label><label class="nut x" style="margin-top:4px">📷 Chụp mã QR căn cước<input type="file" accept="image/*" capture="environment" style="display:none" onchange="chupQR(this)"></label>'+
-  '<div class="ghi">Đưa điện thoại <b>lại gần</b> để mã QR (ô vuông góc trên bên phải) <b>chiếm gần hết khung hình</b>, chờ nét rồi chụp. Thẻ cũ: QR ở mặt trước; thẻ Căn cước mới: QR ở mặt sau.</div><div class="tt" id="ttQR"></div>'+
-  '<details style="margin-top:6px"><summary class="ghi">Camera iPhone / Zalo đọc được mã mà ở đây không được? Bấm vào đây</summary><div class="ghi">Mở <b>Camera</b> của iPhone (hoặc nút quét QR của Zalo), hướng vào mã QR căn cước → bấm giữ dòng chữ hiện ra → <b>Sao chép</b>, rồi dán vào ô dưới:</div><input type="text" id="dan" placeholder="Dán nội dung mã QR" oninput="danQR()"></details>'+
-  '<label>3. Chụp hoặc tải ảnh 2 mặt căn cước</label><div class="anh"><label class="o" id="oT">📷 Mặt trước<input type="file" accept="image/*" onchange="chon(this,\'T\')"></label><label class="o" id="oS">📷 Mặt sau<input type="file" accept="image/*" onchange="chon(this,\'S\')"></label></div>'+
-  '<div class="ghi">Chụp rõ nét, đủ sáng, không lóa, thấy trọn thẻ. Không quét được mã QR cũng không sao – cứ chụp ảnh, chương trình sẽ tự đọc.</div>'+
+function form(){ QR=''; ANH={}; TAI={}; KQ=null; SUA={}; TU_DONG=true;
+  $('nd').innerHTML='<h2>Gia hạn thẻ BHYT</h2><div class="ghi">Chỉ cần <b>số điện thoại</b> và <b>chụp 2 mặt căn cước</b>. Chương trình tự đọc thông tin, bạn chỉ việc xác nhận.</div>'+
+  '<label>1. Số điện thoại Zalo</label><input type="tel" id="sdt" inputmode="numeric" maxlength="10" placeholder="09xx xxx xxx" oninput="ktSdt();tuDong()"><div class="tt" id="ttSdt"></div>'+
+  '<label>2. Chụp 2 mặt căn cước</label><div class="anh"><label class="o" id="oT">📷 Mặt trước<input type="file" accept="image/*" onchange="chon(this,\'T\')"></label><label class="o" id="oS">📷 Mặt sau<input type="file" accept="image/*" onchange="chon(this,\'S\')"></label></div>'+
+  '<div class="ghi">Đặt thẻ trên nền tối, chụp <b>thẳng, đủ sáng, không lóa</b>, thẻ chiếm gần hết khung hình.</div><div class="tt" id="ttQR"></div>'+
   '<div id="hopLoi"></div><button class="nut" id="tiep" onclick="kiemTra()">Tiếp tục</button><div class="ghi" style="margin-top:10px">Chỉ dành cho <b>gia hạn</b> thẻ hộ gia đình. Mua mới hoặc cần hỏi: gọi phòng khám.</div>';
 }
+var TU_DONG=true;
+try{ setTimeout(function(){ chay('khPing',1).catch(function(){}); },300); }catch(x){}
+/** Đủ SĐT + 2 ảnh → tự sang bước xác nhận, khách không cần bấm. */
+function tuDong(){ if(!TU_DONG||!ANH.dT||!ANH.dS||!sdtOK(($('sdt')||{}).value||'')) return; TU_DONG=false; kiemTra(); }
 function sdtOK(s){ return /^0(3[2-9]|5[25689]|7[06-9]|8[1-9]|9\d)\d{7}$/.test(s); }
 function ktSdt(){ var v=$('sdt').value.replace(/\D/g,''); $('sdt').value=v; var o=$('ttSdt');
   if(v.length<10){ o.className='tt'; o.textContent=''; return; }
@@ -53,13 +54,13 @@ function zx(c){ if(!window.ZXing) return ''; try{ var g=c.getContext('2d'), d=g.
 function jq(c){ if(!window.jsQR) return ''; try{ var d=c.getContext('2d').getImageData(0,0,c.width,c.height), r=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'}); return r&&r.data||''; }catch(x){ return ''; } }
 function veCat(src,sx,sy,sw,sh,dw,tuongPhan){ var c=document.createElement('canvas'), k=dw/sw; c.width=Math.round(dw); c.height=Math.round(sh*k); var g=c.getContext('2d');
   if(tuongPhan) g.filter='grayscale(1) contrast(1.8)'; g.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height); return c; }
-function docAnhQR(img){   // ảnh tĩnh: nhiều vùng × nhiều cỡ (ảnh cận QR đọc tốt ở cỡ nhỏ) × có / không tăng tương phản
-  var w=img.naturalWidth||img.videoWidth, h=img.naturalHeight||img.videoHeight;
-  var vung=[[0,0,w,h],[w*0.15,h*0.15,w*0.7,h*0.7],[w/2,0,w/2,h/2],[w*0.4,0,w*0.6,h*0.6],[0,0,w/2,h/2],[w/2,h/2,w/2,h/2],[0,h/2,w/2,h/2],[w*0.3,h*0.3,w*0.4,h*0.4]];
-  var co=[800,500,1200,350,1600,650];
+function docAnhQR(img){   // ảnh cả thẻ: ưu tiên góc có mã QR, giới hạn ~2,5 giây để không làm chậm
+  var w=img.naturalWidth||img.videoWidth, h=img.naturalHeight||img.videoHeight, t0=Date.now();
+  var vung=[[w*0.55,0,w*0.45,h*0.6],[0,0,w*0.45,h*0.6],[0,0,w,h],[w*0.5,h*0.4,w*0.5,h*0.6],[0,h*0.4,w*0.5,h*0.6],[w*0.15,h*0.1,w*0.7,h*0.8]];
+  var co=[700,1000,450];
   for(var t=0;t<3;t++) for(var i=0;i<vung.length;i++) for(var j=0;j<co.length;j++){
-    var v=vung[i]; if(co[j]>v[2]*1.5) continue;
-    var c=veCat(img,v[0],v[1],v[2],v[3],co[j],t);
+    if(Date.now()-t0>2500) return '';
+    var v=vung[i], c=veCat(img,v[0],v[1],v[2],v[3],Math.min(co[j],v[2]),t);
     if(t===2){ var g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),x=d.data,tb=0,n=x.length/4; for(var k=0;k<x.length;k+=4) tb+=x[k]; tb/=n; for(k=0;k<x.length;k+=4){ var y=x[k]<tb*0.85?0:255; x[k]=x[k+1]=x[k+2]=y; } g.putImageData(d,0,0); }
     var q=zx(c); if(!laQR(q)) q=jq(c); if(laQR(q)) return q; }
   return '';
@@ -94,16 +95,22 @@ function chupQR(inp){ var f=inp.files[0]; inp.value=''; if(!f) return; var o=$('
   img.src=url; }
 /* ---- ② ảnh chụp / tải lên: lưu ảnh, nếu chưa có QR thì thử đọc QR từ ảnh ---- */
 function chon(inp,k){ var f=inp.files[0]; if(!f) return; var img=new Image(), url=URL.createObjectURL(f);
-  $('o'+k).firstChild.textContent='Đang đọc ảnh...';
+  $('o'+k).firstChild.textContent='Đang xử lý ảnh...'; ANH['d'+k]=false; TU_DONG=true;
   img.onload=function(){
-    var fin=function(q){ if(laQR(q)&&!QR){ QR=q; hienQR(); }
-      var m=1400, w=img.naturalWidth, h=img.naturalHeight, s=Math.min(1,m/Math.max(w,h)), c=document.createElement('canvas'); c.width=w*s; c.height=h*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      ANH[k]=c.toDataURL('image/jpeg',0.8); URL.revokeObjectURL(url);
-      $('o'+k).innerHTML='<img src="'+ANH[k]+'"><input type="file" accept="image/*" onchange="chon(this,\''+k+'\')">'; taiLen(k); };
-    if(QR) return fin('');
-    if(BD) BD.detect(img).then(function(r){ fin(r&&r[0]&&r[0].rawValue||docAnhQR(img)); }).catch(function(){ fin(docAnhQR(img)); }); else setTimeout(function(){ fin(docAnhQR(img)); },30); };
+    // 1) thu nhỏ, hiện ảnh, gửi lên máy chủ ngay (máy chủ đọc chữ song song cho từng mặt)
+    var m=1280, w=img.naturalWidth, h=img.naturalHeight, s=Math.min(1,m/Math.max(w,h)), c=document.createElement('canvas'); c.width=w*s; c.height=h*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    ANH[k]=c.toDataURL('image/jpeg',0.8);
+    $('o'+k).innerHTML='<img src="'+ANH[k]+'"><input type="file" accept="image/*" onchange="chon(this,\''+k+'\')">';
+    taiLen(k);
+    // 2) đọc mã QR ngay trên điện thoại (không chờ máy chủ)
+    setTimeout(function(){
+      var xong=function(q){ URL.revokeObjectURL(url); if(laQR(q)&&!QR){ QR=q; hienQR(); } ANH['d'+k]=true; tuDong(); };
+      if(QR) return xong('');
+      if(BD) BD.detect(img).then(function(r){ xong(r&&r[0]&&r[0].rawValue||docAnhQR(img)); }).catch(function(){ xong(docAnhQR(img)); }); else xong(docAnhQR(img));
+    },50); };
   img.onerror=function(){ alert('Không đọc được ảnh, chọn ảnh khác.'); };
   img.src=url; }
+
 /* ---- ③ máy chủ đọc chữ / nơi sinh / đổi địa giới; ④ không đọc được thì gửi ảnh ---- */
 function kiemTra(){ var b=$('tiep'), sdt=$('sdt').value.replace(/\D/g,''), loi=$('hopLoi'); loi.innerHTML='';
   if(!sdtOK(sdt)){ alert('Số điện thoại chưa đúng.'); $('sdt').focus(); return; }
@@ -111,9 +118,9 @@ function kiemTra(){ var b=$('tiep'), sdt=$('sdt').value.replace(/\D/g,''), loi=$
   b.disabled=true; b.textContent='Đang đọc thông tin căn cước...';
   Promise.all([TAI.T||taiLen('T'),TAI.S||taiLen('S')]).then(function(t){ return chay('khKiemTra',{sdt:sdt,qr:QR,tokT:t[0].tok,tokS:t[1].tok}); })
    .then(function(k){ KQ=k; SUA={}; veXN(); })
-   .catch(function(er){ TAI={}; b.disabled=false; b.textContent='Tiếp tục'; loi.innerHTML='<div class="hop d">✘ '+e(er.message||er)+'</div>'; }); }
+   .catch(function(er){ TAI={}; TU_DONG=false; b.disabled=false; b.textContent='Tiếp tục'; loi.innerHTML='<div class="hop d">✘ '+e(er.message||er)+'</div>'; }); }
 function matNS(){ var p=QR.split('|'), nc=String(p[6]||'').replace(/\D/g,''); if(nc.length===8){ var y=+nc.slice(4), m=+nc.slice(2,4); return (y>2024||(y===2024&&m>=7))?'S':'T'; } return 'T'; }
-function taiLen(k){ var ocr = QR ? matNS()===k : k==='T'; TAI[k]=chay('khTaiAnh',{anh:ANH[k],mat:k,ocr:ocr}); TAI[k].catch(function(){ delete TAI[k]; }); return TAI[k]; }
+function taiLen(k){ var ocr = true; TAI[k]=chay('khTaiAnh',{anh:ANH[k],mat:k,ocr:ocr}); TAI[k].catch(function(){ delete TAI[k]; }); return TAI[k]; }
 var NHAN={cccd:'Số căn cước',hoTen:'Họ và tên',ngaySinh:'Ngày sinh',gioiTinh:'Giới tính',noiSinhMoi:'Nơi sinh (sau sáp nhập)',thuongTruMoi:'Thường trú (sau sáp nhập)'};
 function veXN(){ var k=KQ, h='<h2>Kiểm tra lại thông tin</h2>';
   if(k.nguon==='ANH'){
